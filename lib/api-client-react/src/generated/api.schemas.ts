@@ -857,6 +857,38 @@ export interface MechanicSummary {
   completedJobs: number;
   isFavorite: boolean;
   flagCount: number;
+  isActive: boolean;
+}
+
+export interface MechanicAvailability {
+  available: boolean;
+  since: string | null;
+  expiresAt: string | null;
+}
+
+export interface MechanicPageJob {
+  jobId: number;
+  jobType: string;
+  serviceName: string | null;
+  vehicle: string | null;
+  status: string;
+  rating: number | null;
+  date: string;
+}
+
+export interface MechanicPageReview {
+  jobId: number;
+  rating: number;
+  text: string | null;
+  isMine: boolean;
+  createdAt: string;
+}
+
+export interface MechanicPage {
+  mechanic: MechanicSummary;
+  reviews: MechanicPageReview[];
+  recentJobs: MechanicPageJob[];
+  historyWithMe: MechanicPageJob[];
 }
 
 export type WorkLogServiceCategory = typeof WorkLogServiceCategory[keyof typeof WorkLogServiceCategory];
@@ -2873,8 +2905,20 @@ export type CreatePartnerJob201 = {
 };
 
 export type ListMechanicsParams = {
+/**
+ * Customer list to return. Customers default to favorites.
+ */
+scope?: ListMechanicsScope;
 jobType?: ListMechanicsJobType;
 };
+
+export type ListMechanicsScope = typeof ListMechanicsScope[keyof typeof ListMechanicsScope];
+
+
+export const ListMechanicsScope = {
+  active: 'active',
+  favorites: 'favorites',
+} as const;
 
 export type ListMechanicsJobType = typeof ListMechanicsJobType[keyof typeof ListMechanicsJobType];
 
@@ -2885,6 +2929,10 @@ export const ListMechanicsJobType = {
   maintenance: 'maintenance',
   detailing: 'detailing',
 } as const;
+
+export type SetMyAvailabilityBody = {
+  available: boolean;
+};
 
 export type RemoveFavorite200 = {
   ok: boolean;

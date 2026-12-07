@@ -1959,9 +1959,10 @@ export const GetAdminDashboardResponse = zod.object({
 
 
 /**
- * @summary Browse available mechanics with ratings, reviews, and favorite/flag info
+ * @summary Mechanics visible to the caller. Customers get only active-in-area or favorited mechanics, never a browse-all list.
  */
 export const ListMechanicsQueryParams = zod.object({
+  "scope": zod.enum(['active', 'favorites']).optional().describe('Customer list to return. Customers default to favorites.'),
   "jobType": zod.enum(['repair', 'diagnostic', 'maintenance', 'detailing']).optional()
 })
 
@@ -1976,9 +1977,84 @@ export const ListMechanicsResponseItem = zod.object({
   "reviewCount": zod.number(),
   "completedJobs": zod.number(),
   "isFavorite": zod.boolean(),
-  "flagCount": zod.number()
+  "flagCount": zod.number(),
+  "isActive": zod.boolean()
 })
 export const ListMechanicsResponse = zod.array(ListMechanicsResponseItem)
+
+
+/**
+ * @summary Current mechanic's Available Now status
+ */
+export const GetMyAvailabilityResponse = zod.object({
+  "available": zod.boolean(),
+  "since": zod.coerce.date().nullable(),
+  "expiresAt": zod.coerce.date().nullable()
+})
+
+
+/**
+ * @summary Turn the current mechanic's Available Now switch on or off
+ */
+export const SetMyAvailabilityBody = zod.object({
+  "available": zod.boolean()
+})
+
+export const SetMyAvailabilityResponse = zod.object({
+  "available": zod.boolean(),
+  "since": zod.coerce.date().nullable(),
+  "expiresAt": zod.coerce.date().nullable()
+})
+
+
+/**
+ * @summary Privacy-safe mechanic page with ratings, reviews, recent jobs, and work history with the caller
+ */
+export const GetMechanicPageParams = zod.object({
+  "mechanicId": zod.coerce.number()
+})
+
+export const GetMechanicPageResponse = zod.object({
+  "mechanic": zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "mechanicTier": zod.string().nullish(),
+  "certifications": zod.string().nullish(),
+  "city": zod.string().nullish(),
+  "region": zod.string().nullish(),
+  "averageRating": zod.number().nullish(),
+  "reviewCount": zod.number(),
+  "completedJobs": zod.number(),
+  "isFavorite": zod.boolean(),
+  "flagCount": zod.number(),
+  "isActive": zod.boolean()
+}),
+  "reviews": zod.array(zod.object({
+  "jobId": zod.number(),
+  "rating": zod.number(),
+  "text": zod.string().nullable(),
+  "isMine": zod.boolean(),
+  "createdAt": zod.coerce.date()
+})),
+  "recentJobs": zod.array(zod.object({
+  "jobId": zod.number(),
+  "jobType": zod.string(),
+  "serviceName": zod.string().nullable(),
+  "vehicle": zod.string().nullable(),
+  "status": zod.string(),
+  "rating": zod.number().nullable(),
+  "date": zod.coerce.date()
+})),
+  "historyWithMe": zod.array(zod.object({
+  "jobId": zod.number(),
+  "jobType": zod.string(),
+  "serviceName": zod.string().nullable(),
+  "vehicle": zod.string().nullable(),
+  "status": zod.string(),
+  "rating": zod.number().nullable(),
+  "date": zod.coerce.date()
+}))
+})
 
 
 /**

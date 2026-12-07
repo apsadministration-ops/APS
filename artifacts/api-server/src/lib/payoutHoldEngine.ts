@@ -37,7 +37,7 @@ import {
 } from "@workspace/db";
 import { logger } from "./logger";
 import { getUncachableStripeClient } from "./stripeClient";
-import { findServiceBySlug, partsCostCentsFor, defaultPartsCostPct, type ServiceCategory } from "@workspace/tier-catalog";
+import { commissionScheduleFromStored, findServiceBySlug, partsCostCentsFor, defaultPartsCostPct, type ServiceCategory } from "@workspace/tier-catalog";
 import { computeBreakdown } from "./financialEngine";
 import { canRespondToWorkConfirmation } from "./authorization";
 import {
@@ -294,6 +294,8 @@ export async function captureNow(
       // Partner override flows through here too so capture math matches
       // authorization math. Tier-catalog rate applies when this is null.
       commissionPctOverride: job.commissionPctOverride ?? null,
+      // Rates locked at checkout: NULL (pre-update rows) keeps legacy rates.
+      commissionSchedule: commissionScheduleFromStored(pmt.commissionSchedule),
     });
 
     await stripe.paymentIntents.capture(pmt.providerPaymentIntentId, {

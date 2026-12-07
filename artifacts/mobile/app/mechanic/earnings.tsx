@@ -97,7 +97,7 @@ export default function EarningsScreen() {
       <ScrollView style={[styles.container, { backgroundColor: colors.background }]} contentContainerStyle={{ padding: 16, paddingBottom: 120 }}>
         <Text style={[styles.h1, { color: colors.foreground }]}>Earn more by leveling up</Text>
         <Text style={[styles.lede, { color: colors.mutedForeground }]}>
-          APS commission is calculated on True Net Profit — that's the job total minus what you actually paid for parts. You keep 75–85% of that net profit as take-home earnings. The parts cost is fully reimbursed on top (not earnings — it just pays you back what you spent). Detailing always pays best at 85%.
+          APS commission is calculated on True Net Profit — that's the job total minus what you actually paid for parts. You keep 82.5–90% of that net profit as take-home earnings. The parts cost is fully reimbursed on top (not earnings — it just pays you back what you spent). Detailing always pays best at 90%.
         </Text>
 
         {/* The three rates */}
@@ -242,7 +242,7 @@ export default function EarningsScreen() {
         {/* Tier ladder + full catalog */}
         <Text style={[styles.h2, { color: colors.foreground, marginTop: 28 }]}>The Tier Ladder</Text>
         <Text style={[styles.lede, { color: colors.mutedForeground }]}>
-          Higher tiers unlock more (and higher-paying) jobs. You can always work down to lower tiers — those jobs pay you 75% instead of 80%.
+          Higher tiers unlock more (and higher-paying) jobs. You can always work down to lower tiers — those jobs pay you 82.5% instead of 87.5%.
         </Text>
 
         {TIERS.map((t) => {
@@ -287,7 +287,7 @@ export default function EarningsScreen() {
         <View style={[styles.footnote, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <Feather name="info" size={14} color={colors.mutedForeground} />
           <Text style={[styles.footnoteText, { color: colors.mutedForeground }]}>
-            Take-home = your 75–85% share of True Net Profit (job total − actual parts cost). On top of that, you're reimbursed 100% of what you spent on parts and 100% of any tips — but those aren't earnings, they're pass-through. Example: $144 job with $43.20 parts cost at the working-down rate (25%) → net profit $100.80 → take-home $75.60, plus $43.20 parts reimbursement = $118.80 deposited. Refunded jobs reverse both sides of the ledger.
+            Take-home = your 82.5–90% share of net profit. Example: $144 job with $43.20 parts cost at the working-down rate (17.5%) → net profit $100.80 → take-home $83.16, plus $43.20 parts reimbursement = $126.36 deposited.
           </Text>
         </View>
 

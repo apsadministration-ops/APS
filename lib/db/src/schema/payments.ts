@@ -42,6 +42,10 @@ export const paymentsTable = pgTable("payments", {
   partsCostAppliedCents: integer("parts_cost_applied_cents"),
   laborRevenueCents: integer("labor_revenue_cents"),
   netProfitCents: integer("net_profit_cents"),
+  // Commission schedule stamped at checkout. NULL = row created before the
+  // 2026-12 commission update, so capture keeps the legacy 20/25/15 rates.
+  // "2026-12" = current 12.5/17.5/10 rates. Never rewrite existing rows.
+  commissionSchedule: text("commission_schedule"),
   failureReason: text("failure_reason"),
 
   // 24h escrow hold — when the customer's confirmation window expires.

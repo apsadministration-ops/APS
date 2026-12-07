@@ -18,4 +18,5 @@ export interface MechanicSummary {
   completedJobs: number;
   isFavorite: boolean;
   flagCount: number;
+  isActive: boolean;
 }

@@ -6,7 +6,12 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { ListMechanicsJobType } from './listMechanicsJobType';
+import type { ListMechanicsScope } from './listMechanicsScope';
 
 export type ListMechanicsParams = {
+/**
+ * Customer list to return. Customers default to favorites.
+ */
+scope?: ListMechanicsScope;
 jobType?: ListMechanicsJobType;
 };

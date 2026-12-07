@@ -10,29 +10,32 @@ import { useQueryClient } from "@tanstack/react-query";
 import { selection as hapticSelection } from "@/utils/haptics";
 
 /**
- * Single unified Mechanics screen. Previously this screen had two modes
- * (`/mechanics` for browsing, `/mechanics?select=1` for picking) which
- * showed essentially the same UI from two dashboard tiles. We now show
- * BOTH actions on every card — "View profile" and "Request" — so the
- * customer never has to commit to a mode up front.
+ * Customer mechanics list, opened from the two home tiles:
+ *   scope=active    → mechanics active in the customer's area right now
+ *   scope=favorites → the customer's saved mechanics (heart to unsave)
+ * There is no browse-all list. "Request" is enabled only for mechanics who
+ * are active right now; inactive favorites can still be viewed.
  */
 export default function MechanicsScreen() {
   const colors = useColors();
   const router = useRouter();
   const qc = useQueryClient();
-  const params = useLocalSearchParams<{ jobType?: string }>();
+  const params = useLocalSearchParams<{ jobType?: string; scope?: string }>();
+  const scope: "active" | "favorites" = params.scope === "active" ? "active" : "favorites";
 
-  const queryParams = params.jobType ? { jobType: params.jobType as any } : undefined;
+  const queryParams = { scope, ...(params.jobType ? { jobType: params.jobType as any } : {}) };
   const { data: mechanics, isLoading, refetch, isRefetching } = useListMechanics(queryParams);
+  // Prefix key refreshes both the Active and Favorite lists after a heart tap.
+  const invalidateLists = () => qc.invalidateQueries({ queryKey: getListMechanicsQueryKey() });
   const addFav = useAddFavorite();
   const removeFav = useRemoveFavorite();
 
   const toggleFav = (m: MechanicSummary) => {
     hapticSelection();
     if (m.isFavorite) {
-      removeFav.mutate({ mechanicId: m.id }, { onSuccess: () => qc.invalidateQueries({ queryKey: getListMechanicsQueryKey(queryParams) }) });
+      removeFav.mutate({ mechanicId: m.id }, { onSuccess: invalidateLists });
     } else {
-      addFav.mutate({ data: { mechanicId: m.id } }, { onSuccess: () => qc.invalidateQueries({ queryKey: getListMechanicsQueryKey(queryParams) }) });
+      addFav.mutate({ data: { mechanicId: m.id } }, { onSuccess: invalidateLists });
     }
   };
 
@@ -64,6 +67,12 @@ export default function MechanicsScreen() {
               </Pressable>
             </View>
             <View style={styles.metaRow}>
+              <View style={[styles.statusPill, { backgroundColor: item.isActive ? "#22C55E20" : colors.secondary }]}>
+                <View style={[styles.statusDot, { backgroundColor: item.isActive ? "#22C55E" : colors.mutedForeground }]} />
+                <Text style={[styles.statusText, { color: item.isActive ? "#15803D" : colors.mutedForeground }]}>
+                  {item.isActive ? "Active now" : "Not active"}
+                </Text>
+              </View>
               {item.mechanicTier ? (
                 <View style={[styles.tierPill, { backgroundColor: tierColor + "20", borderColor: tierColor }]}>
                   <Text style={[styles.tierText, { color: tierColor }]}>{item.mechanicTier.toUpperCase()}</Text>
@@ -102,13 +111,20 @@ export default function MechanicsScreen() {
             <Feather name="user" size={14} color={colors.foreground} />
             <Text style={[styles.secondaryBtnText, { color: colors.foreground }]}>View profile</Text>
           </Pressable>
-          <Pressable
-            style={[styles.actionBtn, styles.primaryBtn, { backgroundColor: colors.primary }]}
-            onPress={() => requestThisMechanic(item)}
-          >
-            <Feather name="send" size={14} color="white" />
-            <Text style={styles.primaryBtnText}>Request</Text>
-          </Pressable>
+          {item.isActive ? (
+            <Pressable
+              style={[styles.actionBtn, styles.primaryBtn, { backgroundColor: colors.primary }]}
+              onPress={() => requestThisMechanic(item)}
+            >
+              <Feather name="send" size={14} color="white" />
+              <Text style={styles.primaryBtnText}>Request</Text>
+            </Pressable>
+          ) : (
+            <View style={[styles.actionBtn, styles.secondaryBtn, { borderColor: colors.border, backgroundColor: colors.card, opacity: 0.7 }]}>
+              <Feather name="clock" size={14} color={colors.mutedForeground} />
+              <Text style={[styles.secondaryBtnText, { color: colors.mutedForeground }]}>Not active now</Text>
+            </View>
+          )}
         </View>
       </View>
     );
@@ -117,7 +133,11 @@ export default function MechanicsScreen() {
   return (
     <>
       <Stack.Screen options={{
-        title: "Find a Mechanic",
+        // Root stack hides headers by default; show it here so the customer
+        // can tell the Active and Favorite lists apart and navigate back.
+        headerShown: true,
+        headerBackTitle: "Back",
+        title: scope === "active" ? "Active Mechanics" : "Favorite Mechanics",
         headerStyle: { backgroundColor: colors.background },
         headerTintColor: colors.foreground,
       }} />
@@ -134,20 +154,24 @@ export default function MechanicsScreen() {
             refreshing={isRefetching}
             ListHeaderComponent={
               <View style={[styles.heroCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-                <Feather name="users" size={20} color={colors.primary} />
+                <Feather name={scope === "active" ? "zap" : "heart"} size={20} color={scope === "active" ? "#22C55E" : "#EF4444"} />
                 <Text style={[styles.heroText, { color: colors.foreground }]}>
-                  Browse profiles, save favorites, and request the mechanic you trust — all in one place.
+                  {scope === "active"
+                    ? "Mechanics available right now who cover your area. Tap Request to send your job straight to them."
+                    : "Your saved mechanics. When a favorite is active, you can request them directly."}
                 </Text>
               </View>
             }
             ListEmptyComponent={
               <View style={[styles.empty, { backgroundColor: colors.card, borderColor: colors.border }]}>
-                <Feather name="users" size={40} color={colors.mutedForeground} />
-                <Text style={[styles.emptyTitle, { color: colors.foreground }]}>No mechanics found</Text>
+                <Feather name={scope === "active" ? "zap-off" : "heart"} size={40} color={colors.mutedForeground} />
+                <Text style={[styles.emptyTitle, { color: colors.foreground }]}>
+                  {scope === "active" ? "No active mechanics nearby" : "No favorites yet"}
+                </Text>
                 <Text style={[styles.emptyDesc, { color: colors.mutedForeground }]}>
-                  {params.jobType
-                    ? `No mechanics available for ${params.jobType} right now.`
-                    : "Check back later — mechanics are joining all the time."}
+                  {scope === "active"
+                    ? "No mechanics covering your area are available right now. Check back soon, or use Request a Service and we'll match you."
+                    : "Tap the heart on a mechanic's card or profile to save them here."}
                 </Text>
               </View>
             }
@@ -177,6 +201,9 @@ const styles = StyleSheet.create({
   ratingRow: { flexDirection: "row", alignItems: "center", gap: 3 },
   ratingText: { fontSize: 12, fontWeight: "600" },
   muted: { fontSize: 12 },
+  statusPill: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6 },
+  statusDot: { width: 6, height: 6, borderRadius: 3 },
+  statusText: { fontSize: 10, fontWeight: "700" },
   flagPill: { flexDirection: "row", alignItems: "center", gap: 3, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, backgroundColor: "#EF444420" },
   flagText: { fontSize: 10, color: "#EF4444", fontWeight: "700" },
   actionRow: { flexDirection: "row", gap: 8 },

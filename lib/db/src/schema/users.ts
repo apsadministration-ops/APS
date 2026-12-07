@@ -31,6 +31,10 @@ export const usersTable = pgTable("users", {
   homeLat: doublePrecision("home_lat"),
   homeLng: doublePrecision("home_lng"),
   serviceRadiusMiles: integer("service_radius_miles"),
+  // Mechanic "Available Now" switch. Non-null = the mechanic turned it on at
+  // this time; customers see them under Active Mechanics until it is turned
+  // off or AVAILABLE_NOW_TTL (12h) elapses. NULL for everyone else.
+  availableNowSince: timestamp("available_now_since", { withTimezone: true }),
   // Stripe — customers have customer_id; mechanics have account_id (Connect Express).
   // Only opaque provider IDs are stored. NEVER card data.
   stripeCustomerId: text("stripe_customer_id"),

@@ -125,15 +125,27 @@ export default function CustomerDashboard() {
 
         <View style={styles.quickActions}>
           <Pressable
-            style={[styles.quickAction, { backgroundColor: "#EF444412", borderColor: "#EF444440" }]}
-            onPress={() => router.push("/mechanics")}
+            style={[styles.quickAction, { backgroundColor: "#22C55E12", borderColor: "#22C55E40" }]}
+            onPress={() => router.push({ pathname: "/mechanics", params: { scope: "active" } })}
           >
-            <View style={[styles.quickActionIcon, { backgroundColor: "#EF4444" }]}>
-              <Feather name="users" size={18} color="white" />
+            <View style={[styles.quickActionIcon, { backgroundColor: "#22C55E" }]}>
+              <Feather name="zap" size={18} color="white" />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={[styles.quickActionLabel, { color: colors.foreground }]}>Find a Mechanic</Text>
-              <Text style={[styles.quickActionSub, { color: colors.mutedForeground }]}>Browse · favorite · request</Text>
+              <Text style={[styles.quickActionLabel, { color: colors.foreground }]}>Active Mechanics</Text>
+              <Text style={[styles.quickActionSub, { color: colors.mutedForeground }]}>In your area now</Text>
+            </View>
+          </Pressable>
+          <Pressable
+            style={[styles.quickAction, { backgroundColor: "#EF444412", borderColor: "#EF444440" }]}
+            onPress={() => router.push({ pathname: "/mechanics", params: { scope: "favorites" } })}
+          >
+            <View style={[styles.quickActionIcon, { backgroundColor: "#EF4444" }]}>
+              <Feather name="heart" size={18} color="white" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.quickActionLabel, { color: colors.foreground }]}>Favorite Mechanics</Text>
+              <Text style={[styles.quickActionSub, { color: colors.mutedForeground }]}>Your saved mechanics</Text>
             </View>
           </Pressable>
         </View>

@@ -12,7 +12,7 @@ import {
   StripeNotConfiguredError,
 } from "../lib/stripeClient";
 import { getPublicBaseUrl } from "../lib/publicUrl";
-import { commissionForJob, splitOnNetProfit, findServiceBySlug, partsCostCentsFor, defaultPartsCostPct, type TierKey, type ServiceCategory } from "@workspace/tier-catalog";
+import { commissionForJob, splitOnNetProfit, CURRENT_COMMISSION_SCHEDULE, findServiceBySlug, partsCostCentsFor, defaultPartsCostPct, type TierKey, type ServiceCategory } from "@workspace/tier-catalog";
 import { isRefundablePayment } from "../lib/authorization";
 import { isPartnerJobOwner, isCommercialJobOwner } from "../lib/commercialJobAccess";
 import {
@@ -197,8 +197,8 @@ router.post("/payments/jobs/:jobId/checkout", authenticate, checkoutCreationLimi
     taxCents = Math.round(subtotalCents * clampedRate);
   }
   const amountCents = subtotalCents + taxCents;
-  // Tier-aware commission: detailing → 15/85; same-tier → 20/80; mechanic
-  // working down a level (or more) → 25/75. Single source of truth in
+  // Tier-aware commission: detailing → 10/90; same-tier → 12.5/87.5; mechanic
+  // working down a level (or more) → 17.5/82.5. Single source of truth in
   // `@workspace/tier-catalog`. Legacy jobs without a `requiredTier` fall back
   // to detailer (the lowest tier) which gives mechanics the normal split.
   // OVERRIDE: Fleet/Dealership partner-posted jobs stamp a flat platform-fee
@@ -405,6 +405,9 @@ router.post("/payments/jobs/:jobId/checkout", authenticate, checkoutCreationLimi
         partsCostAppliedCents: partsCostCents,
         laborRevenueCents: subtotalCents - partsCostCents,
         netProfitCents: subtotalCents - partsCostCents,
+        // Stamp the rate schedule this checkout was priced under so capture
+        // uses the same rates even if commission rules change later.
+        commissionSchedule: CURRENT_COMMISSION_SCHEDULE,
         providerSessionId: session.id,
         providerPaymentIntentId: null,
         providerTransferId: null,

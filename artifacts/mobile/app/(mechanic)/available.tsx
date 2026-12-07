@@ -204,7 +204,7 @@ export default function AvailableJobsScreen() {
               </Text>
               <Text style={[styles.emptyDesc, { color: colors.mutedForeground }]}>
                 {mode === "my_tier"
-                  ? "Try Work Down to take jobs from lower tiers (paid at 75% instead of 80%)."
+                  ? `Try Work Down to take jobs from lower tiers (paid at ${COMMISSION.workingDown.mechanicPct}% instead of ${COMMISSION.normal.mechanicPct}%).`
                   : "Check back later — lower-tier work pops up throughout the day."}
               </Text>
               <Pressable onPress={() => router.push("/mechanic/earnings" as never)} style={[styles.earningsLink, { borderColor: colors.border }]}>

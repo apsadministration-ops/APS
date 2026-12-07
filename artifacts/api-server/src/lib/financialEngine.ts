@@ -1,4 +1,4 @@
-import { commissionForJob, splitOnNetProfit, type TierKey, type ServiceCategory } from "@workspace/tier-catalog";
+import { commissionForJob, splitOnNetProfit, type CommissionSchedule, type TierKey, type ServiceCategory } from "@workspace/tier-catalog";
 
 /**
  * APS True Net Profit Financial Engine.
@@ -41,6 +41,10 @@ export interface ComputeBreakdownInput {
   // When set, `reason="partner"` is returned in the breakdown so admin
   // dashboards can distinguish partner revenue from tier revenue.
   commissionPctOverride?: number | null;
+  // Which tier-catalog rate schedule applies. Defaults to "current"; payments
+  // checked out before the 2026-12 commission update must pass "legacy" so
+  // their amounts are unchanged.
+  commissionSchedule?: CommissionSchedule;
 }
 
 export function computeBreakdown(input: ComputeBreakdownInput): FinancialBreakdown {
@@ -83,6 +87,7 @@ export function computeBreakdown(input: ComputeBreakdownInput): FinancialBreakdo
         category: input.category,
         jobTier: input.jobTier ?? "detailer",
         mechanicTier: input.mechanicTier ?? "detailer",
+        schedule: input.commissionSchedule ?? "current",
       });
 
   // splitOnNetProfit handles the "parts pass through 100%" math when given

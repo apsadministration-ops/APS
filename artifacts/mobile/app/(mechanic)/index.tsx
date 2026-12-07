@@ -5,6 +5,7 @@ import { useAuth } from "@/context/AuthContext";
 import { Feather } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { JobCard } from "@/components/JobCard";
+import { AvailableNowToggle } from "@/components/AvailableNowToggle";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 function greeting() {
@@ -61,6 +62,8 @@ export default function MechanicDashboard() {
             <Text style={[styles.totalValue, { color: "white" }]}>${(dashboard.totalEarnings ?? 0).toFixed(2)}</Text>
           </View>
         </View>
+
+        <AvailableNowToggle />
 
         {/* Quick actions — most-used mechanic destinations */}
         <View style={styles.statsGrid}>

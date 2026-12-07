@@ -83,9 +83,11 @@ import type {
   ListUsersParams,
   LoginBody,
   MasterCandidate,
+  MechanicAvailability,
   MechanicCertification,
   MechanicCertificationWithMechanic,
   MechanicDashboard,
+  MechanicPage,
   MechanicProfile,
   MechanicSummary,
   OwnershipRecord,
@@ -121,6 +123,7 @@ import type {
   SendPartnerServiceRequestToApsResponse,
   ServiceRecommendation,
   SetJobLiftRequirementBody,
+  SetMyAvailabilityBody,
   Shop,
   ShopWithBays,
   StartTransportLegBody,
@@ -3318,7 +3321,7 @@ export const getListMechanicsUrl = (params?: ListMechanicsParams,) => {
 }
 
 /**
- * @summary Browse available mechanics with ratings, reviews, and favorite/flag info
+ * @summary Mechanics visible to the caller. Customers get only active-in-area or favorited mechanics, never a browse-all list.
  */
 export const listMechanics = async (params?: ListMechanicsParams, options?: RequestInit): Promise<MechanicSummary[]> => {
 
@@ -3365,7 +3368,7 @@ export type ListMechanicsQueryError = ErrorType<unknown>
 
 
 /**
- * @summary Browse available mechanics with ratings, reviews, and favorite/flag info
+ * @summary Mechanics visible to the caller. Customers get only active-in-area or favorited mechanics, never a browse-all list.
  */
 
 export function useListMechanics<TData = Awaited<ReturnType<typeof listMechanics>>, TError = ErrorType<unknown>>(
@@ -3374,6 +3377,231 @@ export function useListMechanics<TData = Awaited<ReturnType<typeof listMechanics
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getListMechanicsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetMyAvailabilityUrl = () => {
+
+
+
+
+  return `/api/mechanics/me/availability`
+}
+
+/**
+ * @summary Current mechanic's Available Now status
+ */
+export const getMyAvailability = async ( options?: RequestInit): Promise<MechanicAvailability> => {
+
+  return customFetch<MechanicAvailability>(getGetMyAvailabilityUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMyAvailabilityQueryKey = () => {
+    return [
+    `/api/mechanics/me/availability`
+    ] as const;
+    }
+
+
+export const getGetMyAvailabilityQueryOptions = <TData = Awaited<ReturnType<typeof getMyAvailability>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMyAvailability>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMyAvailabilityQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMyAvailability>>> = ({ signal }) => getMyAvailability({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMyAvailability>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetMyAvailabilityQueryResult = NonNullable<Awaited<ReturnType<typeof getMyAvailability>>>
+export type GetMyAvailabilityQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Current mechanic's Available Now status
+ */
+
+export function useGetMyAvailability<TData = Awaited<ReturnType<typeof getMyAvailability>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMyAvailability>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetMyAvailabilityQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSetMyAvailabilityUrl = () => {
+
+
+
+
+  return `/api/mechanics/me/availability`
+}
+
+/**
+ * @summary Turn the current mechanic's Available Now switch on or off
+ */
+export const setMyAvailability = async (setMyAvailabilityBody: SetMyAvailabilityBody, options?: RequestInit): Promise<MechanicAvailability> => {
+
+  return customFetch<MechanicAvailability>(getSetMyAvailabilityUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(setMyAvailabilityBody)
+  }
+);}
+
+
+
+
+
+export const getSetMyAvailabilityMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setMyAvailability>>, TError,{data: BodyType<SetMyAvailabilityBody>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setMyAvailability>>, TError,{data: BodyType<SetMyAvailabilityBody>}, TContext> => {
+
+const mutationKey = ['setMyAvailability'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setMyAvailability>>, {data: BodyType<SetMyAvailabilityBody>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  setMyAvailability(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetMyAvailabilityMutationResult = NonNullable<Awaited<ReturnType<typeof setMyAvailability>>>
+    export type SetMyAvailabilityMutationBody = BodyType<SetMyAvailabilityBody>
+    export type SetMyAvailabilityMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Turn the current mechanic's Available Now switch on or off
+ */
+export const useSetMyAvailability = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setMyAvailability>>, TError,{data: BodyType<SetMyAvailabilityBody>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof setMyAvailability>>,
+        TError,
+        {data: BodyType<SetMyAvailabilityBody>},
+        TContext
+      > => {
+      return useMutation(getSetMyAvailabilityMutationOptions(options));
+    }
+
+export const getGetMechanicPageUrl = (mechanicId: number,) => {
+
+
+
+
+  return `/api/mechanics/${mechanicId}/profile`
+}
+
+/**
+ * @summary Privacy-safe mechanic page with ratings, reviews, recent jobs, and work history with the caller
+ */
+export const getMechanicPage = async (mechanicId: number, options?: RequestInit): Promise<MechanicPage> => {
+
+  return customFetch<MechanicPage>(getGetMechanicPageUrl(mechanicId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMechanicPageQueryKey = (mechanicId: number,) => {
+    return [
+    `/api/mechanics/${mechanicId}/profile`
+    ] as const;
+    }
+
+
+export const getGetMechanicPageQueryOptions = <TData = Awaited<ReturnType<typeof getMechanicPage>>, TError = ErrorType<unknown>>(mechanicId: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMechanicPage>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMechanicPageQueryKey(mechanicId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMechanicPage>>> = ({ signal }) => getMechanicPage(mechanicId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: mechanicId !== null && mechanicId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMechanicPage>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetMechanicPageQueryResult = NonNullable<Awaited<ReturnType<typeof getMechanicPage>>>
+export type GetMechanicPageQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Privacy-safe mechanic page with ratings, reviews, recent jobs, and work history with the caller
+ */
+
+export function useGetMechanicPage<TData = Awaited<ReturnType<typeof getMechanicPage>>, TError = ErrorType<unknown>>(
+ mechanicId: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMechanicPage>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetMechanicPageQueryOptions(mechanicId,options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

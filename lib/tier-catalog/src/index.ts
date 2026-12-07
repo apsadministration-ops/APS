@@ -392,48 +392,88 @@ export function quoteForService(
  */
 export const COMMISSION = {
   /** Default split when mechanic accepts a job at their own tier. */
-  normal:      { platformPct: 20, mechanicPct: 80 },
+  normal:      { platformPct: 12.5, mechanicPct: 87.5 },
   /** Lower split when mechanic accepts a job at a strictly lower tier. */
-  workingDown: { platformPct: 25, mechanicPct: 75 },
+  workingDown: { platformPct: 17.5, mechanicPct: 82.5 },
   /** Detailing services always get the highest mechanic share. */
+  detailing:   { platformPct: 10, mechanicPct: 90 },
+} as const;
+
+/**
+ * Rates in force before the 2026-12 commission update. Used ONLY to finish
+ * payments whose checkout started before the update (payments.commission_schedule
+ * IS NULL), so already-quoted/completed jobs keep their original amounts.
+ */
+export const LEGACY_COMMISSION = {
+  normal:      { platformPct: 20, mechanicPct: 80 },
+  workingDown: { platformPct: 25, mechanicPct: 75 },
   detailing:   { platformPct: 15, mechanicPct: 85 },
 } as const;
+
+/** Value stamped on payments.commission_schedule for the current rates. */
+export const CURRENT_COMMISSION_SCHEDULE = "2026-12";
+
+/** "current" = COMMISSION, "legacy" = LEGACY_COMMISSION. */
+export type CommissionSchedule = "current" | "legacy";
+
+/** Map a stored payments.commission_schedule value to a schedule. */
+export function commissionScheduleFromStored(stored: string | null | undefined): CommissionSchedule {
+  return stored === CURRENT_COMMISSION_SCHEDULE ? "current" : "legacy";
+}
 
 export type CommissionReason = "detailing" | "normal" | "working_down";
 
 export interface CommissionResult {
-  platformPct: number;        // integer 0..100
-  mechanicPct: number;        // integer 0..100
+  platformPct: number;        // 0..100, may be fractional (e.g. 12.5)
+  mechanicPct: number;        // 0..100, may be fractional (e.g. 87.5)
   platformRate: number;       // 0..1 — what `application_fee_amount` is computed against
   mechanicRate: number;       // 0..1
   reason: CommissionReason;
   reasonLabel: string;        // human-readable, surfaced on quotes + earnings
+  /**
+   * When true, an exact half-cent platform fee rounds DOWN (in the mechanic's
+   * favor) using exact integer math. Set for current-schedule rates; legacy
+   * and partner results keep the original Math.round behavior so historical
+   * amounts are reproduced exactly.
+   */
+  roundHalfToMechanic?: boolean;
 }
 
 /**
  * Commission for a job. `jobTier` is the catalog-required tier of the service;
  * `mechanicTier` is who's actually doing it. `category` is needed because
- * detailing always wins (15/85) regardless of who performs it.
+ * detailing always wins regardless of who performs it. `schedule` defaults
+ * to the current rates; pass "legacy" only for pre-update payments.
  */
 export function commissionForJob(input: {
   category: ServiceCategory;
   jobTier: TierKey;
   mechanicTier: TierKey;
+  schedule?: CommissionSchedule;
 }): CommissionResult {
   const { category, jobTier, mechanicTier } = input;
+  const schedule = input.schedule ?? "current";
+  const rates = schedule === "legacy" ? LEGACY_COMMISSION : COMMISSION;
+  const current = schedule === "current";
   if (category === "detailing") {
-    return makeResult(COMMISSION.detailing, "detailing", "Detailing service — flat 15% platform fee.");
+    return makeResult(rates.detailing, "detailing", `Detailing service — flat ${rates.detailing.platformPct}% platform fee.`, current);
   }
   if (isWorkingDown(mechanicTier, jobTier)) {
     return makeResult(
-      COMMISSION.workingDown, "working_down",
+      rates.workingDown, "working_down",
       `Working down — accepted a ${tierLabel(jobTier)} job as ${tierLabel(mechanicTier)}.`,
+      current,
     );
   }
-  return makeResult(COMMISSION.normal, "normal", `${tierLabel(jobTier)} job at your tier.`);
+  return makeResult(rates.normal, "normal", `${tierLabel(jobTier)} job at your tier.`, current);
 }
 
-function makeResult(rule: { platformPct: number; mechanicPct: number }, reason: CommissionReason, reasonLabel: string): CommissionResult {
+function makeResult(
+  rule: { platformPct: number; mechanicPct: number },
+  reason: CommissionReason,
+  reasonLabel: string,
+  roundHalfToMechanic: boolean,
+): CommissionResult {
   return {
     platformPct: rule.platformPct,
     mechanicPct: rule.mechanicPct,
@@ -441,7 +481,22 @@ function makeResult(rule: { platformPct: number; mechanicPct: number }, reason: 
     mechanicRate: rule.mechanicPct / 100,
     reason,
     reasonLabel,
+    ...(roundHalfToMechanic ? { roundHalfToMechanic: true } : {}),
   };
+}
+
+/**
+ * Platform fee on a cent amount. Current-schedule rates use exact integer
+ * math (pct expressed in thousandths) so fractional rates like 17.5% never
+ * hit floating-point drift, and exact half cents round toward the mechanic.
+ */
+export function platformFeeCentsFor(baseCents: number, rate: CommissionResult): number {
+  if (!rate.roundHalfToMechanic) return Math.round(baseCents * rate.platformRate);
+  const perHundredThousand = Math.round(rate.platformPct * 1000); // 12.5% → 12500
+  const scaled = baseCents * perHundredThousand;                  // fee × 100000
+  const whole = Math.floor(scaled / 100000);
+  const remainder = scaled - whole * 100000;
+  return remainder > 50000 ? whole + 1 : whole;
 }
 
 /**
@@ -474,7 +529,7 @@ export function splitOnNetProfit(
   const safeAmount = Math.max(0, Math.round(amountCents));
   const safeParts = Math.max(0, Math.min(safeAmount, Math.round(partsCostCents)));
   const netProfitCents = safeAmount - safeParts;
-  const platformFeeCents = Math.round(netProfitCents * rate.platformRate);
+  const platformFeeCents = platformFeeCentsFor(netProfitCents, rate);
   const mechanicPayoutCents = safeAmount - platformFeeCents;
   return {
     platformFeeCents,
